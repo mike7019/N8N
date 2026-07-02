@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: marketing_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: marketing_leads
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      # Expose Postgres on host port 5433 to avoid conflict with existing 5432
+      - '5433:5432'
+  backend:
+    build: ./backend
+    container_name: marketing_backend
+    environment:
+      PORT: 4000
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: marketing_leads
+      N8N_WEBHOOK_URL: http://host.docker.internal:5678/webhook/leads
+    depends_on:
+      - db
+    ports:
+      - '4000:4000'
+
+  frontend:
+    build: ./frontend
+    container_name: marketing_frontend
+    environment:
+      VITE_API_BASE: http://backend:4000
+    depends_on:
+      - backend
+    ports:
+      - '3000:80'
+
+volumes:
+  db_data:
